@@ -1,0 +1,59 @@
+{
+  "seed": 1,
+  "steps": 2000,
+  "methods": {
+    "CQL": null,
+    "ADS": 0.0,
+    "Regime_ADS": 1.0
+  },
+  "reward_scale": 100.0,
+  "cost": 0.001,
+  "inner_lr": 0.001,
+  "lr": 0.0003,
+  "gamma": 0.99,
+  "target_interval": 100,
+  "cql_weight": 1,
+  "architecture": [
+    6,
+    64,
+    64,
+    5
+  ],
+  "optimizer": "Adam",
+  "sample": [
+    5,
+    20,
+    4
+  ],
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.14.1+cpu",
+  "python": "3.13.5",
+  "numpy": "2.1.3",
+  "pandas": "2.2.3",
+  "validation": [
+    2019,
+    2022
+  ],
+  "hashes": {
+    "src/market.py": "d67bd39dd38694c500c7ae06b0b264b0f6f5ec69ed03b1a860ad36322dd8c067",
+    "src/learning.py": "801ec678b2c869bc61779ee6ad9965cd80cbc4c3ef00e3f6831c5d679b1b529e",
+    "experiment.py": "bd32e97d0881b911adb941fdb9c56b82a885c68bff8f68437f63c051370cc9f0",
+    "data/SPY.csv": "0d8a02ed85506f04b2e1669065a3bea690fde0ac4f4ceefd90fa1bcfe98df381",
+    "data/scaler.json": "91a1d7a4ff02b069341fdd098d492af3a54e26584aee897186c00ef1fce3e5a8",
+    "artifacts\\spy\\main\\1\\draws.npy": "0c8a7946d3a24bb75455c583724ab7df125be71276a32759535c3d38f018ef6c",
+    "data\\offline_five.npz": "6ae5a760ad47cb05ac247a44830ff3d18bc809a6cf052a885bf3c4da0d8c918f",
+    "five_runs.py": "4070a2c06f0ab2c5662b0fcde54e2f30f0aa57e970a42cfbf5b41fe1219d81a2",
+    "src/five.py": "e9a5611c63e4c0c540887ad23fcbb2be5c446051202f1aed07fb0714a8d52767",
+    "synthetic.py": "c69ac521c1e2a6dd3b79bbf705cb8bf644d36eb9dc75f30e81e5a720eb04218a"
+  },
+  "targets": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "exploratory": true,
+  "draw_source": "artifacts\\spy\\main\\1\\draws.npy"
+}

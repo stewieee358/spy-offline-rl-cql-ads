@@ -1,0 +1,33 @@
+{
+  "calendar": "XNYS",
+  "calendar_version": "4.13.4",
+  "sessions": 5283,
+  "dividend_dates": 84,
+  "splits": 0,
+  "train_start": "2005-03-31",
+  "last_reward": "2018-12-31",
+  "train_dates": 3462,
+  "transitions": 13848,
+  "complete_blocks": 173,
+  "omitted_tail_dates": 2,
+  "random_seed": 42,
+  "cost": 0.001,
+  "validation_dates": 1007,
+  "train_regime_dates": {
+    "1": 1805,
+    "2": 1206,
+    "0": 451
+  },
+  "position_action_counts": [
+    [
+      5360,
+      1028
+    ],
+    [
+      1026,
+      6434
+    ]
+  ],
+  "reward_std": 0.007945160381495953,
+  "dataset_sha256": "1a55605077e3c5f804609c83c1bdfec5c0ddeab672abc8d1c9af4f53b8271282"
+}

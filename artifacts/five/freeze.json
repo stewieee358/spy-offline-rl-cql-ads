@@ -1,0 +1,33 @@
+{
+  "utc": "2026-12-14T03:25:11.148578+00:00",
+  "scope": "Exploratory sensitivity using previously observed SPY 2023-2025",
+  "selection": "All three final seeds at 2000 updates, no tuning",
+  "hashes": {
+    "five_evaluate.py": "0e1a5a13577427d4b1e6ffc6e1094d5a960835fe72bb1cb9325b49b73adfadae",
+    "artifacts\\five\\audit.json": "ccb7fa31a4f5c0635294513c0d9a7801fd198c70f3b686c421e4663f5f01617a",
+    "artifacts\\five\\main\\0\\config.json": "9fc7514a321a3311a79d078e84ff4e362227ef2feaa92f5979a87add2cf08f7a",
+    "src/market.py": "d67bd39dd38694c500c7ae06b0b264b0f6f5ec69ed03b1a860ad36322dd8c067",
+    "src/learning.py": "801ec678b2c869bc61779ee6ad9965cd80cbc4c3ef00e3f6831c5d679b1b529e",
+    "experiment.py": "bd32e97d0881b911adb941fdb9c56b82a885c68bff8f68437f63c051370cc9f0",
+    "data/SPY.csv": "0d8a02ed85506f04b2e1669065a3bea690fde0ac4f4ceefd90fa1bcfe98df381",
+    "data/scaler.json": "91a1d7a4ff02b069341fdd098d492af3a54e26584aee897186c00ef1fce3e5a8",
+    "artifacts\\spy\\main\\0\\draws.npy": "28bc30633691657ef9ba6e22e413dcce5c227f99ee5fb119dd3764b51eb3b8dd",
+    "data\\offline_five.npz": "6ae5a760ad47cb05ac247a44830ff3d18bc809a6cf052a885bf3c4da0d8c918f",
+    "five_runs.py": "4070a2c06f0ab2c5662b0fcde54e2f30f0aa57e970a42cfbf5b41fe1219d81a2",
+    "src/five.py": "e9a5611c63e4c0c540887ad23fcbb2be5c446051202f1aed07fb0714a8d52767",
+    "synthetic.py": "c69ac521c1e2a6dd3b79bbf705cb8bf644d36eb9dc75f30e81e5a720eb04218a",
+    "artifacts\\five\\main\\0\\CQL.pt": "cd4ce18b44898ad2b1b86fad1cc92624a4d358d8f6ab024e0af605b5130543ac",
+    "artifacts\\five\\main\\0\\ADS.pt": "49271546b93031d2c653444cce41333a5b974ec4f4acd3de5d3679cdd7020386",
+    "artifacts\\five\\main\\0\\Regime_ADS.pt": "c7529deeccd7c99adbbd6a8a482e317fec8ea748074e674e772592cda4625838",
+    "artifacts\\five\\main\\1\\config.json": "2977772278b5558c6352b4a302a5c78c89e66c3305de41b31de6012f55e2bc92",
+    "artifacts\\spy\\main\\1\\draws.npy": "0c8a7946d3a24bb75455c583724ab7df125be71276a32759535c3d38f018ef6c",
+    "artifacts\\five\\main\\1\\CQL.pt": "8f1c6b8ef3fcf47c64d63d73dfe38dad3f75fc40eb3cc3366a7c5b6559edf714",
+    "artifacts\\five\\main\\1\\ADS.pt": "a796b9ef3ba694372dccb1f35e9ca385023c15e5cc4b881081125c97b7f2a280",
+    "artifacts\\five\\main\\1\\Regime_ADS.pt": "f4e35ceb0e79da558c199ef3849345401f933ce68ce00847c10a24eeb32a88e8",
+    "artifacts\\five\\main\\2\\config.json": "c8639a7dca1522cb9a7b7ef33c43a93e3b913c0fd0ee176f58035e78d10f5607",
+    "artifacts\\spy\\main\\2\\draws.npy": "76fbebee4302caa6b05ffedd58f5ac9143b17b7e4cd90587090872dabb0bcad6",
+    "artifacts\\five\\main\\2\\CQL.pt": "74c96eedd402be0d8a665bc378d2900ab9fbd881e2b8dcec3fb24c4396c7eaa0",
+    "artifacts\\five\\main\\2\\ADS.pt": "fc18882b721ac2a336da4119ed79a4ab0c93e55bfd6e33c891485c96eeb86ace",
+    "artifacts\\five\\main\\2\\Regime_ADS.pt": "09b1ae788d3a04314d92250e96be07bb211ebf2e59011794c4393c28b315fccd"
+  }
+}

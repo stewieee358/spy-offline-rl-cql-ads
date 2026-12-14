@@ -1,0 +1,21 @@
+{
+  "full_rows": 13848,
+  "sampled_pool_rows": 13840,
+  "counts": [
+    5345,
+    665,
+    710,
+    683,
+    6437
+  ],
+  "targets": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "random_seed": 42,
+  "reward_sd": 0.0076218703761696815,
+  "sha256": "6ae5a760ad47cb05ac247a44830ff3d18bc809a6cf052a885bf3c4da0d8c918f"
+}

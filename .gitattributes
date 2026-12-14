@@ -1,0 +1,4 @@
+# Preserve checksums of archived experiment inputs and outputs on all platforms.
+artifacts/** -text
+visualizations/** -text
+data/** -text

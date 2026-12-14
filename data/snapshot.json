@@ -1,0 +1,16 @@
+{
+  "source": "Yahoo Finance",
+  "ticker": "SPY",
+  "yfinance": "1.7.0",
+  "retrieved_utc": "2026-12-14T02:13:59.647696+00:00",
+  "settings": {
+    "start": "2005-01-01",
+    "end": "2026-01-01",
+    "interval": "1d",
+    "auto_adjust": true,
+    "actions": true,
+    "repair": false
+  },
+  "sha256": "0d8a02ed85506f04b2e1669065a3bea690fde0ac4f4ceefd90fa1bcfe98df381",
+  "rows": 5283
+}

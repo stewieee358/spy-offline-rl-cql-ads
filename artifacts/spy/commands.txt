@@ -1,0 +1,25 @@
+Stages 3–5 execution record (PowerShell, project root)
+Python 3.13.5 CPU. Package versions and input hashes are in main/0/config.json,
+data/snapshot.json and data/audit.json. Matplotlib 3.10.0, pytest 8.3.4.
+Use an empty output workspace to retrain. Preserve the existing freeze and results.
+Snapshot download is only needed when no local SPY.csv and snapshot.json exist.
+A fresh Yahoo download may differ from the recorded source hash.
+
+python -B download.py
+python -m pip install --target .deps --no-deps exchange-calendars==4.13.4 pyluach==2.3.0 korean-lunar-calendar==0.4.0 toolz==1.2.0 tzdata==2026.6
+$env:PYTHONPATH='.deps'
+python -B -m src.market
+python -B -m pytest -q -p no:cacheprovider tests/test_market.py
+python -B experiment.py pilot 0
+python -B -m pytest -q -p no:cacheprovider tests
+python -B experiment.py main 0
+python -B experiment.py main 1
+python -B experiment.py main 2
+python -B review_runs.py
+
+The main seeds ran in independent processes. After validation review only:
+python -B holdout.py freeze
+python -B holdout.py test
+
+To verify saved paths and redraw figures without model evaluation:
+python -B analyze.py

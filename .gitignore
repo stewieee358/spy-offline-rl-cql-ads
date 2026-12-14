@@ -1,0 +1,7 @@
+.deps/
+__pycache__/
+.pytest_cache/
+data/cache/
+data/SPY.csv
+data/offline.npz
+data/offline_five.npz

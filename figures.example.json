@@ -1,0 +1,17 @@
+{
+  "prices": "data/SPY.csv",
+  "scaler": "data/scaler.json",
+  "hold": "artifacts/spy/test/Hold_reference.csv",
+  "runs": [
+    {
+      "name": "binary",
+      "root": "artifacts/spy",
+      "offline": "data/offline.npz"
+    },
+    {
+      "name": "five",
+      "root": "artifacts/five",
+      "offline": "data/offline_five.npz"
+    }
+  ]
+}
