@@ -47,11 +47,12 @@ def targets(batch, target_net, gamma=0.99):
     return batch.reward + gamma * future.masked_fill(batch.terminal, 0)
 
 
-def losses(q, action, target):
-    """Return mean CQL objective (penalty weight 1) and prediction MSE."""
+def losses(q, action, target, cql_weight=1.0):
+    """Return total CQL loss and TD MSE, scaling only the conservative penalty."""
     logged = q.gather(-1, action.unsqueeze(-1)).squeeze(-1)
     mse = (logged - target).square().mean()
-    return mse + (q.logsumexp(-1) - logged).mean(), mse
+    penalty = (q.logsumexp(-1) - logged).mean()
+    return mse + cql_weight * penalty, mse
 
 
 def regime_distance(train, valid):
@@ -103,13 +104,14 @@ def select(options, bonus=0.0):
 
 class Learner:
     """bonus=None for standard CQL, 0 for simplified ADS, 1 for regime-aware ADS."""
-    def __init__(self, features, seed, bonus=None):
+    def __init__(self, features, seed, bonus=None, cql_weight=1.0):
         torch.manual_seed(seed)
         self.net = nn.Sequential(nn.Linear(features, 64), nn.ReLU(),
                                  nn.Linear(64, 64), nn.ReLU(), nn.Linear(64, 2))
         self.target = deepcopy(self.net).requires_grad_(False)
         self.optimizer = torch.optim.Adam(self.net.parameters(), lr=0.0003)
         self.bonus = bonus
+        self.cql_weight = float(cql_weight)
         self.steps = 0
 
     @torch.no_grad()
@@ -121,9 +123,19 @@ class Learner:
         target = targets(batch, self.target)
         # Same pre-update monitoring metrics for all three methods.
         with torch.set_grad_enabled(self.bonus is None):
-            full, mse = losses(self.net(batch.state), batch.action, target)
+            q = self.net(batch.state)
+            logged = q.gather(-1, batch.action.unsqueeze(-1)).squeeze(-1)
+            raw_penalty = (q.logsumexp(-1) - logged).mean()
+            cql_weight = float(getattr(self, "cql_weight", 1.0))
+            full, mse = losses(q, batch.action, target, cql_weight=cql_weight)
         objective = full
-        row = dict(cql=float(full.detach()), td_mse=float(mse.detach()))
+        weighted_penalty = cql_weight * raw_penalty
+        row = dict(
+            cql=float(full.detach()),
+            td_mse=float(mse.detach()),
+            cql_penalty_raw=float(raw_penalty.detach()),
+            cql_penalty_weighted=float(weighted_penalty.detach()),
+        )
         if self.bonus is not None:
             options = candidates(self.net, batch, target)
             winner = select(options, self.bonus)

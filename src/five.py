@@ -8,6 +8,9 @@ from src.market import COST, DATA, REGIMES, digest, features, period, snapshot
 ROOT = Path("artifacts/five")
 GRID = np.arange(5)/4
 FILE = DATA/"offline_five.npz"
+TASK_A_ROOT = Path("artifacts/tasks/A")
+TASK_A_DATA = TASK_A_ROOT / "data"
+TASK_A_FILE = TASK_A_DATA / "offline_five.npz"
 
 
 def market(start, end):
@@ -30,26 +33,75 @@ def settle(old, w, night, day, cost=COST):
     return gross, pre, turnover, close_weight(w, day)
 
 
-def dataset(dec, states):
-    # Preserve all three deterministic behaviors. Only the random arm changes.
+def _bin_ids(values, thresholds):
+    values = np.asarray(values, dtype=float)
+    thresholds = np.asarray(thresholds, dtype=float)
+    return (values[:, None] >= thresholds[None, :]).sum(axis=1).astype("int64")
+
+
+def dataset(dec, states, behavior_set="original"):
     n = len(dec)
-    ids = np.column_stack([np.zeros(n,int), np.full(n,4),
-                           4*(dec.r20 > 0).astype(int),
-                           np.random.default_rng(42).integers(5, size=n)]).astype("int64")
+    random_ids = np.random.default_rng(42).integers(0, 5, size=n)
+
+    if behavior_set == "original":
+        ids = np.column_stack([
+            np.zeros(n, dtype=int),
+            np.full(n, 4, dtype=int),
+            4 * (dec["r20"].to_numpy() > 0).astype(int),
+            random_ids,
+        ])
+        trajectories = np.array(["cash", "hold", "momentum", "random"])
+
+    elif behavior_set == "redesigned":
+        momentum = _bin_ids(
+            dec["r20"].to_numpy(), [-0.04, -0.01, 0.01, 0.04]
+        )
+        mean_reversion = 4 - _bin_ids(
+            dec["r5"].to_numpy(), [-0.02, -0.005, 0.005, 0.02]
+        )
+        volatility = 4 - _bin_ids(
+            dec["vol20"].to_numpy(), [0.006, 0.010, 0.015, 0.025]
+        )
+        ids = np.column_stack([
+            momentum, mean_reversion, volatility, random_ids
+        ])
+        trajectories = np.array([
+            "momentum", "mean_reversion", "volatility", "random"
+        ])
+
+    else:
+        raise ValueError(f"Unknown behavior_set: {behavior_set}")
+
+    ids = ids.astype("int64")
     weights = GRID[ids]
-    day = dec.day.to_numpy()[:,None]
+    day = dec.day.to_numpy()[:, None]
     old = np.vstack([np.zeros(4), close_weight(weights[:-1], day[:-1])])
-    gross, pre, turnover, end = settle(old, weights, dec.night.to_numpy()[:,None], day)
+    gross, pre, turnover, end = settle(
+        old, weights, dec.night.to_numpy()[:, None], day
+    )
 
     def obs(x, positions):
-        return np.concatenate([np.repeat(x[:,None],4,axis=1),positions[...,None]],axis=2).astype("float32")
+        return np.concatenate(
+            [np.repeat(x[:, None], 4, axis=1), positions[..., None]],
+            axis=2,
+        ).astype("float32")
 
-    return dict(state=obs(states[:-1],old), action=ids, reward=np.log(gross).astype("float32"),
-                successor=obs(states[1:],end), terminal=np.zeros_like(ids,bool),
-                timeout=np.arange(n)[:,None].repeat(4,1)==n-1, date=dec.index.to_numpy(),
-                execution=dec.execution.to_numpy(), regime=dec.regime.to_numpy(dtype="int64"),
-                block=np.arange(n)//20, trajectory=np.array(["cash","hold","momentum","random"]),
-                target=weights, pre=pre, turnover=turnover)
+    return dict(
+        state=obs(states[:-1], old),
+        action=ids,
+        reward=np.log(gross).astype("float32"),
+        successor=obs(states[1:], end),
+        terminal=np.zeros_like(ids, dtype=bool),
+        timeout=np.arange(n)[:, None].repeat(4, axis=1) == n - 1,
+        date=dec.index.to_numpy(),
+        execution=dec.execution.to_numpy(),
+        regime=dec.regime.to_numpy(dtype="int64"),
+        block=np.arange(n) // 20,
+        trajectory=trajectories,
+        target=weights,
+        pre=pre,
+        turnover=turnover,
+    )
 
 
 def build():
@@ -97,6 +149,111 @@ def simulate(data, choose):
     result["nav"] = (1+result.net).cumprod()
     return result
 
+def build_task_a():
+    outputs = [
+        TASK_A_FILE,
+        TASK_A_DATA / "audit.json",
+        TASK_A_DATA / "coverage.csv",
+        TASK_A_DATA / "behavior_coverage.csv",
+        TASK_A_DATA / "transitions.csv",
+    ]
+    # Reruns refresh only the Task A outputs listed above.
+
+    TASK_A_DATA.mkdir(parents=True, exist_ok=True)
+    x = dataset(*market("2005", "2018"), behavior_set="redesigned")
+
+    # Confirm that the redesigned dataset uses the same dates,
+    # regimes, blocks, execution schedule and market features.
+    with np.load(FILE) as original:
+        for key in ["block", "execution", "date", "regime", "timeout", "terminal"]:
+            np.testing.assert_array_equal(x[key], original[key])
+
+        for key in ["state", "successor"]:
+            np.testing.assert_array_equal(x[key][..., :5], original[key][..., :5])
+
+        # The seeded random trajectory must remain unchanged.
+        np.testing.assert_array_equal(x["action"][:, 3], original["action"][:, 3])
+        for key in ["state", "successor", "reward", "target", "pre", "turnover"]:
+            np.testing.assert_allclose(
+                x[key][:, 3], original[key][:, 3], rtol=1e-12, atol=1e-12,
+                err_msg=f"Random trajectory mismatch in {key}",
+            )
+
+    assert x["action"].shape == (3462, 4)
+    assert x["action"].size == 13848
+    assert np.isfinite(x["reward"]).all()
+    assert np.isin(x["action"], np.arange(5)).all()
+
+    eligible_dates = len(x["date"]) // 20 * 20
+    eligible_actions = x["action"][:eligible_dates]
+
+    # Action counts by market regime, pooling the four trajectories.
+    by_regime = pd.crosstab(
+        np.repeat(x["regime"][:eligible_dates], 4),
+        eligible_actions.flatten(),
+    )
+    by_regime = by_regime.reindex(
+        index=range(3), columns=range(5), fill_value=0
+    )
+    by_regime.index = REGIMES
+    by_regime.columns = GRID
+    by_regime.to_csv(TASK_A_DATA / "coverage.csv")
+
+    # Action counts by trajectory.
+    by_behavior = pd.DataFrame(
+        {
+            name: np.bincount(eligible_actions[:, j], minlength=5)
+            for j, name in enumerate(x["trajectory"])
+        },
+        index=GRID,
+    )
+    by_behavior.index.name = "target"
+    by_behavior.to_csv(TASK_A_DATA / "behavior_coverage.csv")
+
+    # Count consecutive actions within each trajectory only.
+    transition_counts = np.zeros((5, 5), dtype=np.int64)
+    for j in range(eligible_actions.shape[1]):
+        previous = eligible_actions[:-1, j]
+        following = eligible_actions[1:, j]
+        np.add.at(transition_counts, (previous, following), 1)
+
+    transitions = pd.DataFrame(
+        transition_counts, index=GRID, columns=GRID
+    )
+    transitions.index.name = "from_target"
+    transitions.columns.name = "to_target"
+    transitions.to_csv(TASK_A_DATA / "transitions.csv")
+
+    np.savez_compressed(TASK_A_FILE, **x)
+
+    audit_info = dict(
+        behavior_set="redesigned",
+        trajectories=x["trajectory"].tolist(),
+        full_rows=int(x["action"].size),
+        sampled_pool_rows=int(eligible_actions.size),
+        decisions=int(len(x["date"])),
+        complete_blocks=int(eligible_dates // 20),
+        omitted_tail_dates=int(len(x["date"]) - eligible_dates),
+        counts=np.bincount(eligible_actions.flatten(), minlength=5).tolist(),
+        counts_by_trajectory={
+            name: np.bincount(eligible_actions[:, j], minlength=5).tolist()
+            for j, name in enumerate(x["trajectory"])
+        },
+        targets=GRID.tolist(),
+        random_seed=42,
+        cost=COST,
+        reward_sd=float(x["reward"][:eligible_dates].std()),
+        source_original_sha256=digest(FILE),
+        sha256=digest(TASK_A_FILE),
+    )
+    (TASK_A_DATA / "audit.json").write_text(
+        json.dumps(audit_info, indent=2)
+    )
+    print(audit_info)
+    print("Coverage by regime:")
+    print(by_regime)
+    print("Within-trajectory transitions:")
+    print(transitions)
 
 if __name__ == "__main__":
     build()

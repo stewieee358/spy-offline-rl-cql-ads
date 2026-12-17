@@ -1,0 +1,63 @@
+{
+  "behavior_set": "redesigned",
+  "trajectories": [
+    "momentum",
+    "mean_reversion",
+    "volatility",
+    "random"
+  ],
+  "full_rows": 13848,
+  "sampled_pool_rows": 13840,
+  "decisions": 3462,
+  "complete_blocks": 173,
+  "omitted_tail_dates": 2,
+  "counts": [
+    1713,
+    2567,
+    2952,
+    3842,
+    2766
+  ],
+  "counts_by_trajectory": {
+    "momentum": [
+      383,
+      515,
+      691,
+      1342,
+      529
+    ],
+    "mean_reversion": [
+      511,
+      1085,
+      850,
+      570,
+      444
+    ],
+    "volatility": [
+      113,
+      302,
+      701,
+      1247,
+      1097
+    ],
+    "random": [
+      706,
+      665,
+      710,
+      683,
+      696
+    ]
+  },
+  "targets": [
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "random_seed": 42,
+  "cost": 0.001,
+  "reward_sd": 0.006907856557518244,
+  "source_original_sha256": "6ae5a760ad47cb05ac247a44830ff3d18bc809a6cf052a885bf3c4da0d8c918f",
+  "sha256": "2bd28c4cd9d037f295fb80fd5240f7845d90b08cc0b7654a3937779909e86296"
+}
