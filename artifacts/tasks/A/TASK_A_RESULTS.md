@@ -92,6 +92,30 @@ For reference, per-seed annualized returns were A0: 0.00%, 12.08%, 11.75%; A1: 2
 | A2 − A0 | +8.60 percentage points across all three seeds; +5.42 pp comparing seeds 1–2 only | +0.100 |
 | A3 − A0 | +8.69 percentage points across all three seeds; +5.31 pp comparing seeds 1–2 only | +0.052 |
 
+### Realized CQL target-weight paths
+
+The following figures align the four Task A CQL policies on the same SPY test dates. The top panel shows adjusted SPY close with the regime assigned on each decision date. The four lower panels show the realized target weights for A0–A3. Magenta shading marks a date on which the four cells do not all select the same target. Triangles denote entries into or exits from cash, while diamonds denote other nonzero rebalances, including corrections for exposure drift. The plots show policy targets and activity, not portfolio value; financial performance is summarized in the score table above.
+
+#### Seed 0
+
+![Task A CQL target-weight paths for seed 0](./figures/task_a_cql_paths_s0.png)
+
+Seed 0 provides the sharpest contrast. A0 remains in cash on all 751 test decisions, whereas A1 is fully invested on 690 dates and makes 37 target changes. The redesigned-data cells use the interior actions much more visibly: A2 makes 66 target changes, while A3 makes 161. The four cells disagree on 734 of 751 dates. Much of this disagreement is persistent rather than a new independent decision each day—for example, the long A0 cash path remains different from the high-exposure A1 path.
+
+#### Seed 1
+
+![Task A CQL target-weight paths for seed 1](./figures/task_a_cql_paths_s1.png)
+
+A0 stays in cash for 565 dates before moving to full exposure, while A1 is at 100% on 720 dates. A2 uses a more varied path but changes target only 36 times. Lowering the penalty on the same redesigned data raises the number of target changes from 36 in A2 to 128 in A3. The four policies disagree on 658 dates, showing that the contrast is not solely caused by the all-cash A0 seed 0.
+
+#### Seed 2
+
+![Task A CQL target-weight paths for seed 2](./figures/task_a_cql_paths_s2.png)
+
+Seed 2 has the same broad ordering: A0 spends 567 dates in cash and 184 at full exposure, A1 spends 719 dates fully invested, and the redesigned-data policies use intermediate targets. A3 makes 175 target changes versus 58 for A2, producing visibly greater activity after reducing α from 1.0 to 0.1. The cells disagree on 684 dates.
+
+**Path-level insights.** First, the weak A0 mean performance is tied to low and seed-sensitive market participation rather than uniformly poor returns while invested. Second, lowering α on the original data moves A1 toward sustained high exposure in all three seeds. Third, redesigning the behavior mixture makes fractional targets operational at test time, unlike A0 and almost all of A1. Finally, lowering α within the redesigned dataset changes activity much more than performance: A3 averages 154.67 target changes and 15.89 annualized turnover, compared with 53.33 and 5.20 for A2, yet their mean annualized returns differ by only 0.09 percentage points. Therefore, more frequent action changes should not be interpreted as better financial performance.
+
 ## 6. Observations
 
 1. **A1 has the strongest learned-policy test results.** Its mean annualized return (22.70%) is close to buy-and-hold (22.92%), and its Sharpe (1.495) is higher in this test. Its max drawdown (15.29%) is below buy-and-hold's (18.76%), while it rebalances more often and has much higher turnover.
@@ -112,6 +136,8 @@ These results support a narrow conclusion: in this experimental setup, A1 is the
 | A2 test scores | `artifacts/tasks/A/A2/test/scores.csv` |
 | A3 test scores | `artifacts/tasks/A/A3/test/scores.csv` |
 | Per-cell freeze, training, and validation logs | `artifacts/tasks/A/A1/`, `A2/`, and `A3/` |
+| CQL target-path figures and plotting CSVs | `artifacts/tasks/A/figures/` |
+| Target-path plotting source | `artifacts/tasks/A/visualize_paths.py` |
 | This report | `artifacts/tasks/A/TASK_A_RESULTS.md` |
 
 A0 baseline outputs are reused from `artifacts/five/main/` rather than copied into a new A0 run directory.
