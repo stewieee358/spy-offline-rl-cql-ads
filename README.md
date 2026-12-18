@@ -1,6 +1,8 @@
 # Simplified ADS for offline SPY trading
 
-Stages 1–5, the exploratory five-action comparison, visualization and policy audit are complete. Stage 6 has not started. The three follow-up studies are proposals. No new training is required to inspect the handover.
+Stages 1–5, the exploratory five-action comparison, visualization and policy audit are complete. Stage 6 has not started. No new training is required to inspect saved results.
+
+- [Task A](artifacts/tasks/A/TASK_A_RESULTS.md) compares behavior datasets and conservative penalties. [Task B](artifacts/tasks/B/TASK_B_RESULTS.md) studies ADS inner learning rates on the redesigned A2 data with a matched local CQL baseline. Task C remains a proposal.
 
 - Start with [the policy audit](POLICY_AUDIT.md) for execution checks, per-policy trades and counterfactual evidence. All 13,518 simulated executions matched selections. The cause of the learned persistence remains open.
 - Use [the group handover](IMPROVEMENTS.md) for the common five-action baseline, independent branches, settings, controls and required deliverables.

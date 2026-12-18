@@ -1,5 +1,19 @@
 # Research progress
 
+## 2026-12-17 | Task B complete
+
+[Results and reproducible figures](artifacts/tasks/B/TASK_B_RESULTS.md) cover 18 ADS runs and three local CQL controls. All 21 final models were frozen. The training checks covered 42,000 updates, 84 validation observations and 90 gradient probes. Mean training losses decreased, but validation performance fluctuated. No checkpoints were substituted. The test replay checked 15,771 learned decisions and 78,855 counterfactual inputs. The freeze and test hashes passed verification.
+
+At 0.05, relative gradient differences reached 12.89% and 12.01% for Simplified and Regime-aware ADS. Shared-state action agreement with CQL still exceeded 96% on average for each variant. Every learned policy entered at least three times and exited at least twice. Regime-aware ADS at 0.05 averaged 16.59% net annual return versus 16.52% for CQL, with mixed paired changes. This gives no consistent performance gain. Stage 6 and Task C remain untouched.
+
+## 2026-12-17 | Task B on the redesigned A2 behavior mixture
+
+The group requested a change after reviewing Task A. B now uses the saved A2 mixture with unit CQL penalty. Task C stays independent. The comparison remains exploratory because 2023–2025 has already been examined. The local branch is `experiment/ads-inner-lr` from `32c4e14`.
+
+- The A2 dataset, prices, scaler and three draw files matched the A2 configuration hashes. No new offline samples were generated. The original five-action test still called the API from before Task A. Updated it for the new pool return value and explicit bonus. All 19 tests passed, including zero-rate gradient equivalence, tiny and larger rates, and unchanged updates with logging enabled.
+- Replayed CQL for all seeds under local Torch 2.14.1+cpu. A2 records 2.15.0. The final 2019–2022 paths differ on 25, 26 and 3 of 1,007 decisions respectively. Only 6, 5 and 2 disagreements occurred at matching starting exposures (absolute tolerance 1e-10). The environment comparison cannot isolate version effects. Use the three local CQL runs as controls. Preserve A2 separately.
+- The [protocol](artifacts/tasks/B/config.json) fixes three inner rates for both ADS variants, three matched seeds and all final 2,000-step checkpoints. Check training and external validation before evaluating the full frozen set. No test-based ranking or retuning.
+
 ## 2026-12-14 | Policy audit complete and group handover ready
 
 - The [unchanged audit record](POLICY_AUDIT.md) covers 18 checkpoints over 751 dates each. All 13,518 selected targets matched simulated executions. The audited paths showed no execution or evaluation bug. Across both grids there were 15 entries, four exits and no fractional rebalances.

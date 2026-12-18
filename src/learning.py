@@ -118,7 +118,7 @@ class Learner:
     def action(self, state):
         return self.net(state).argmax(-1)
 
-    def step(self, batch):
+    def step(self, batch, *, inner_lr=0.001, diagnostics=False):
         self.optimizer.zero_grad(set_to_none=True)
         target = targets(batch, self.target)
         # Same pre-update monitoring metrics for all three methods.
@@ -137,7 +137,9 @@ class Learner:
             cql_penalty_weighted=float(weighted_penalty.detach()),
         )
         if self.bonus is not None:
-            options = candidates(self.net, batch, target)
+            if cql_weight != 1.0:
+                raise ValueError("ADS uses unit CQL weight for both inner and outer losses")
+            options = candidates(self.net, batch, target, inner_lr=inner_lr)
             winner = select(options, self.bonus)
             choice = options[winner]
             errors = torch.stack([c.error for c in options])
@@ -150,6 +152,19 @@ class Learner:
                        error_span=float(normalized.max() - normalized.min()),
                        js_span=float(divergence.max() - divergence.min()))
             objective = 0.8 * choice.inner + 0.2 * choice.outer
+            if diagnostics:
+                params = tuple(self.net.parameters())
+                def grad(loss):
+                    gs = torch.autograd.grad(loss, params, retain_graph=True)
+                    return torch.cat([g.flatten() for g in gs]).double()
+                ref = grad(losses(self.net(batch.state), batch.action, target)[0])
+                ads = grad(objective)
+                norm = ref.norm() * ads.norm()
+                delta = inner_lr * grad(choice.inner).norm()
+                size = torch.nn.utils.parameters_to_vector(params).detach().double().norm()
+                row.update(cosine=float(ads @ ref / norm) if norm else float('nan'),
+                           grad_gap=float((ads-ref).norm()/(ref.norm()+1e-12)),
+                           adaptation=float(delta), relative_step=float(delta/(size+1e-12)))
             row.update(block=winner, outer=float(choice.outer.detach()),
                        adapted_mse=float(choice.error), js=float(choice.distance))
         if not torch.isfinite(objective):

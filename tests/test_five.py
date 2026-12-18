@@ -51,9 +51,10 @@ def test_five_action_loss_and_training():
     q = torch.zeros(1,5)
     total,_ = losses(q,torch.tensor([4]),torch.zeros(1))
     assert total.item()==pytest.approx(np.log(5))
-    b = Batch(*(x[:5] for x in pool()))
-    a = FiveLearner(0,0.)
-    c = FiveLearner(0,1.)
+    b = Batch(*(x[:5] for x in pool("original")[0]))
+    a = FiveLearner(0)
+    a.bonus = 0.
+    c = FiveLearner(0)
     c.bonus = 0.
     assert a.net(b.state).shape == (5,20,4,5)
     assert torch.equal(a.net[2].weight,Learner(6,0).net[2].weight)
@@ -62,3 +63,25 @@ def test_five_action_loss_and_training():
     for p,t in zip(a.net.parameters(),c.net.parameters()):
         assert torch.equal(p,t) and torch.equal(p.grad,t.grad)
     assert torch.all(a.net[-1].weight.grad.norm(dim=1)>0)
+
+
+@pytest.mark.parametrize("bonus", [0., 1.])
+def test_inner_step(bonus):
+    b = Batch(*(x[:5] for x in pool("redesigned")[0]))
+    reference = FiveLearner(0)
+    reference.step(b)
+    for rate in (0., 1e-7, .05):
+        a, control = FiveLearner(0), FiveLearner(0)
+        a.bonus = control.bonus = bonus
+        row = a.step(b, inner_lr=rate, diagnostics=True)
+        control.step(b, inner_lr=rate)
+        for p, q in zip(a.net.parameters(), control.net.parameters()):
+            assert torch.equal(p, q) and torch.equal(p.grad, q.grad)
+        assert np.isfinite(list(row.values())).all()
+        if rate < 1e-6:
+            for p,q in zip(a.net.parameters(),reference.net.parameters()):
+                torch.testing.assert_close(p.grad,q.grad,rtol=1e-5,atol=1e-7)
+            assert row["grad_gap"] < 1e-5
+            assert row["cosine"] == pytest.approx(1.)
+        else:
+            assert row["grad_gap"] > 1e-5 and row["adaptation"] > 0

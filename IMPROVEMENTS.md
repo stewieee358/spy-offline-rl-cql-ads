@@ -1,6 +1,6 @@
 # SPY offline RL | Group experiment handover
 
-**Choose one task.** Start from the completed five-action experiment in a separate working copy. Task A crosses two factors. B and C each change one setting independently. The tasks can run in parallel. No combined model is required. All three are **proposals**. The 18 original main runs and the completed [policy audit](POLICY_AUDIT.md) are the evidence base. No follow-up models have been trained.
+**December 17 update.** [Task A](artifacts/tasks/A/TASK_A_RESULTS.md) is complete. The group changed Task B to use the A2 behavior mixture after reviewing those results. See [Task B](#task-b) for the current protocol. It supersedes earlier instructions about independent B inputs and the generic case helpers. Task C retains its original independent design. All follow-ups are exploratory.
 
 | Member | Question | Change | Suggested branch | New output root |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ The following is a proposed small interface for future branch work. **The existi
 2. In `five_runs.train`, use the saved five-action seed config as a settings template. The current implementation loads the binary config, checks hashes of files including `src/learning.py`, then substitutes a five-action dataset. That startup check will reject intentional branch edits. Verify the unedited original first, retain the original manifest as provenance, verify unchanged data and draws separately, then construct **new** hashes for the actual branch scripts, price file, scaler, NPZ, local draws and any settings file. Remove assumptions about popping the binary dataset key when starting from a five-action template. Never overwrite original hashes or turn off checks.
 3. For A1 and B, read `data/offline_five.npz` and verify it against [the original audit](artifacts/five/audit.json) in `pool()`. It currently reads `ROOT/audit.json`, so explicitly separate the read-only input location from the new output root. Save `schedule(173, 2000, seed)` as `main/SEED/draws.npy` under the case and verify exact equality with `artifacts/spy/main/SEED/draws.npy`. A2 and A3 share one redesigned file and audit with those same schedules. C creates its own data and draws. In both `pool()` and `five_evaluate.freeze()`, point to the correct input audit rather than assuming every output directory has its own `audit.json`. Save the effective config including case, actual coefficient and rate, dates, file hashes and `exploratory=true` before training.
 4. In `five_evaluate.check_original`, keep reading [the original integrity record](artifacts/five/binary_before.json) from its fixed location. In `freeze()`, verify current case hashes, seed IDs, training lengths, saved validation actions and NAV. Save the selected checkpoints and hashes under the case. In `score()`, use this case's final models and test period once, checking cost-matched Buy-and-Hold. Keep the existing no-overwrite guards. `five_compare.py` assumes the original two grids and dates. Do not use its hardcoded paths for a new case.
-5. A trains only `CQL` for each new cell. B and C use all three original method IDs. B can reuse the unchanged CQL files and validation rows if it verifies provenance and includes them in each case manifest. B and C never consume A's data, penalty or code edits. Do not count reused models as fresh evidence. Preserve the independent evaluation references and the input contract in section 6.
+5. A trains CQL for each new cell. B uses the A2 training pool, replays CQL in the same environment as ADS and shares a single matched control across rates. C stays on the original five-action data and penalty.
 
 <a id="task-a"></a>
 ## 3. Task A — CQL regularization and offline behavior policy design
@@ -204,7 +204,7 @@ Deliver a four-cell table, paired contrasts, training support and transition mat
 <a id="task-b"></a>
 ## 4. Task B — Does the inner learning rate make ADS resemble standard CQL?
 
-**Design.** Compare the current $\eta=0.001$ with 0.01 and 0.05. Use the same rate in Simplified ADS and Regime-aware ADS. Standard CQL has no temporary step. Use the **original** five-action dataset and schedule in every case, independently of A. Hold $\alpha=1$, learning weights 0.8/0.2, regime bonuses 0/1, outer Adam rate 0.0003 and every other reference setting fixed.
+**Design.** Compare the current $\eta=0.001$ with 0.01 and 0.05. Use the same rate in Simplified ADS and Regime-aware ADS. Standard CQL has no temporary step. Use the **redesigned A2** five-action dataset and A2 draws in every case. Hold $\alpha=1$, learning weights 0.8/0.2, regime bonuses 0/1, outer Adam rate 0.0003 and every other reference setting fixed.
 
 ### Why the gradients can be nearly identical
 
@@ -238,23 +238,23 @@ Thus the gap tends to zero for bounded training gradients. At zero it vanishes f
 
 The [five-action agreement table](visualizations/five_agreement.png) shows exact CQL/Simplified ADS agreement along their observed paths. [Training losses](visualizations/training.png) nearly overlap. Close action choices can conceal different Q scores. For example, the [seed-1 Q data](visualizations/five_q_heatmap_s1.csv) at the April 4, 2025 close show invested-minus-cash spreads of +0.00361 and −0.00538 for the two ADS variants on the same cash state. Their opposite choices then persisted. See [margins](visualizations/five_margins.png), [split diagnostics](visualizations/splits.png) and [block frequencies](visualizations/block_selection.png).
 
-### Edits and tests
+### Implementation and checks
 
-1. In [`src/learning.py`](src/learning.py), `candidates(net, batch, target, inner_lr=0.001)` already accepts the rate. `Learner.step` omits it. Pass the case value explicitly from `FiveLearner` in [five_runs.py](five_runs.py) and save `inner_lr`. Keep `g.detach()`, the original temporary-weight construction, one real optimizer step, and the fixed validation contribution. Preserve existing unit-test defaults. Standard CQL must bypass this branch.
-2. On a small fixed schedule, for example updates 1, 500, 1,000, 1,500 and 2,000, measure gradients **inside the same ADS step**. Before `objective.backward()`, calculate the full-batch reference gradient at the same live network using the detached targets. Recompute the full loss with gradients enabled because the logged ADS full loss is evaluated without autograd. Use `torch.autograd.grad` for diagnostic gradients and retain any graph needed for the real backward pass. Do not mutate Adam, targets, parameters, RNG or the candidate order.
-3. Record seed, step, winning block, method, rate, cosine similarity, $\|g_{\mathrm{ADS}}-g_{\mathrm{CQL}}\|/(\|g_{\mathrm{CQL}}\|+10^{-12})$, and the selected adaptation magnitude $\eta\|g_T\|$ in absolute and relative units (divide by $\|\theta\|+10^{-12}$). Flag zero-norm cosines as undefined. Use the same draw indices per seed. Only saved final networks exist, so historical per-step gradient measurements require an instrumented 0.001 replay or a clearly labeled fixed-checkpoint probe across **all** rates.
-4. Extend [tests/test_learning.py](tests/test_learning.py). Check zero-rate equivalence of raw gradients for both ADS variants against a same-state CQL update, then test a tiny nonzero rate on smooth toy inputs. Confirm candidate isolation, finite losses and adaptation norms, and identical updates with diagnostics on and off. Log failure at a high rate rather than silently reducing it or changing the outer optimizer.
+[task_b.py](task_b.py) reads the audited A2 NPZ and each seed's draw schedule. It uses the five-output learner from Task A, setting the bonus and passing the rate explicitly to [Learner.step](src/learning.py). The two ADS variants differ only in the selection bonus at each matched rate. All 18 ADS runs are new because the archived ADS policies used different behavior data. Three fresh local CQL controls avoid confounding the comparison with environment differences.
 
-**Run after branch edits.** Map `B/eta_001` → 0.001, `B/eta_01` → 0.01 and `B/eta_05` → 0.05. The first case obtains missing gradient logs. Verify it against the saved 0.001 run on training and validation only. Reuse the original test paths for this control.
+At updates 1, 500, 1000, 1500 and 2000, measure the cosine and relative norm gap against a full-batch CQL gradient at the same live parameters with detached targets. Record the winning training gradient norm times the rate, and that displacement divided by the parameter norm. Diagnostics use autograd.grad before the real backward call. Zero-norm cosines are undefined. [Tests](tests/test_five.py) cover gradient equivalence at zero, small and larger rates and unchanged updates with diagnostics enabled.
+
+Run from the project root in a separate copy with a fresh output location. The trainer refuses to overwrite an existing B directory. Inspect validation and the freeze before scoring. For the saved run use only the last command to redraw figures.
 
 ```powershell
-Start-StudyCase 'B/eta_001'
-Start-StudyCase 'B/eta_01'
-Start-StudyCase 'B/eta_05'
-# Use the original control figures. Score only the two new rates after review.
-Complete-StudyCase 'B/eta_01'
-Complete-StudyCase 'B/eta_05'
+python -B -m pytest -q -p no:cacheprovider tests
+python -B task_b.py
+python -B task_b_plots.py --training-only
+python -B task_b_score.py
+python -B task_b_plots.py
 ```
+
+B has its own case and seed layout under `artifacts/tasks/B/`. Section 6's generic wrappers do not apply to B.
 
 **Separate initiation from persistence.** For each rate and matched seed, record both policies’ starting exposures, dates of first disagreement after matching positions, later dates with different starting positions, and the first return to agreement. For every date probe both networks at all five identical starting weights. Count greedy flips on identical inputs, distinguish them from diverging paths and measure endpoint persistence by regime. The original five-action variants disagreed on 186 realized dates but only once in 2,068 dates with matching starting exposure. A change in gradient cosine or margin need not change the winning action.
 
@@ -366,7 +366,7 @@ The freeze records **all final checkpoints**, independently of model quality. Re
 python -B visualize.py --config figures.example.json --out figures_baseline_review --window 100 --dpi 180
 ```
 
-For a complete **three-method B or C case**, use this helper. Do not use it for the initial CQL-only A cases. It writes a JSON file only within that new case. Run from the project root. Use separate figure folders for the different five-target settings so that identical panel titles cannot be confused. Use the case ID in presentation captions.
+For a complete **three-method Task C case**, use this helper. Do not use it for the initial CQL-only A cases. It writes a JSON file only within that new case. Run from the project root. Use separate figure folders for the different five-target settings so that identical panel titles cannot be confused. Use the case ID in presentation captions.
 
 ```powershell
 function Export-StudyFigures([string]$CaseName) {
@@ -390,8 +390,6 @@ function Export-StudyFigures([string]$CaseName) {
 Run only the examples corresponding to your scored cases.
 
 ```powershell
-Export-StudyFigures 'B/eta_01'
-Export-StudyFigures 'B/eta_05'
 Export-StudyFigures 'C/years_2020_2025'
 ```
 
@@ -417,7 +415,7 @@ For **every task**, use the [audit reuse guide](VISUALIZATION.md#policy-audit-re
 | `freeze.json` | Hashes for actual configs and checkpoints. Keep the source manifests unchanged. |
 | Task C only | `scaler.json`, `offline_five.npz`, `audit.json` and `test/Hold_reference.csv` for the new dates |
 
-A uses only `CQL`. For B and C use method names `CQL`, `ADS`, `Regime_ADS` and numeric seed folders. Keep the NPZ date vector, regime codes and date-by-trajectory action IDs. The supplied scaler must match the five features and the price file must provide at least 60 warm-up sessions. Run one date convention per visualization invocation. The module verifies greedy choices, score consistency, dates, drift, fees and inputs. Investigate a failed check before interpreting results.
+A uses only `CQL`. For C use method names `CQL`, `ADS`, `Regime_ADS` and numeric seed folders. Keep the NPZ date vector, regime codes and date-by-trajectory action IDs. The supplied scaler must match the five features and the price file must provide at least 60 warm-up sessions. Run one date convention per visualization invocation. The module verifies greedy choices, score consistency, dates, drift, fees and inputs. Investigate a failed check before interpreting results.
 
 For compatible B/C runs, outputs include `figures/index.md`, a bookmarked `figures/figures.pdf`, `figures/visualization.json` and matched PNG, PDF and CSV files for each figure. For a subset add `--seeds 1` and a new `--out` folder. Share the same 100-update windows, 180 dpi, colors, target order and seed bands. See [training](visualizations/training.png), [validation](visualizations/validation.png) and [split plots](visualizations/splits.png). CSV files contain plotting inputs. In `*_q_heatmap_s*.csv`, `q0` through `q4` are ordered by target. `state` is `path`, `cash` or `invested`. Fixed positions are hypothetical diagnostic inputs. They carry no trading returns. Final weights cannot recover historical gradient trajectories or every rejected candidate score. Keep task-specific diagnostics in separate CSVs.
 
@@ -453,4 +451,4 @@ Each member hands over the following items in their own branch or working copy.
 - Per-seed numerical results, a comparison table, the task-specific diagnostic CSV and the shared visualizations with source data.
 - A concise Markdown note explaining the question, controlled comparisons, validation decision, findings, negative or inconclusive results, limitations and any execution failures.
 
-If persistence remains, show where the conditional data support is thin and whether changed losses, gradients, split choices or Q margins led to actual greedy flips. Discuss the limits of the behavior mixture and discounted log-growth objective. Report negative or inconclusive results without forcing trades, imposing exits, or using test feedback. Keep the tasks independent. Redesign is mandatory in A and excluded from B and C. No combined model, validation-weight changes or exhaustive searches are required.
+If persistence remains, show where the conditional data support is thin and whether changed losses, gradients, split choices or Q margins led to actual greedy flips. Discuss the limits of the behavior mixture and discounted log-growth objective. Report negative or inconclusive results without forcing trades, imposing exits, or using test feedback. A2 supplies the redesigned data for B. C retains the original mixture. No combined model, validation-weight changes or exhaustive searches are required.
